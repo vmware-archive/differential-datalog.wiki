@@ -5,7 +5,6 @@ D3log Design
 computation among a set of compute nodes. This document acts as the
 design document.
 
-
 ```
                                +----------------------+
                                | Global Control Plane |
