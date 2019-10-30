@@ -3,7 +3,17 @@ D3log Design
 
 [D3log][d3log] is an effort to distribute `differential-datalog`
 computation among a set of compute nodes. This document acts as the
-design document.
+design space exploration document.
+
+## Architecture
+We identified two possible architectures. In each nodes are connected
+through TCP.
+
+### Central Controller
+The first architecture has a global control plane that is assumed to be
+highly available and that is orchestrating changes to the system. The
+entity is assumed to have the full view of the system. High availability
+is ensured through replication or similar means.
 
 ```
                                +----------------------+
@@ -35,13 +45,48 @@ design document.
 ```
 (https://textik.com/#89fae6998c0d415f)
 
-At a high level, we have a global control plane that acts as the
-orchestrating entity. It is supposed to have the full view of the
-system. High availability is ensure through replication or similar
-means.
+It is imaginable that the global control plane is implemented using a
+replicated state machine that runs on actual compute nodes, i.e., that
+resources are shared between control plane and compute nodes.
 
-Connection between the global control plane and the local ones as well
-as amongst the local ones themselves is established over TCP.
+
+### Distributed Controller
+An alternative approach uses a distributed key-value store (DKVS) as the
+source of truth pertaining the system state. There would be no global
+controller in this model, rather, all nodes subscribe to updates on this
+store and would react to them locally. A selective subscription
+mechanism, i.e., one that allows subscription to a certain namespace or
+set of keys, would reduce the amount of chatter and unnecessary
+computation happening. E.g., certain nodes may only be interested in
+changes to certain keys and with a selective subscription approach they
+would only receive updates for those as opposed to also receiving
+updates for unrelated changes which they would have to identify as
+irrelevant.
+
+The main difference to a central controller approach is that there is no
+central "active" entity taking care of the orchestration. Instead, that
+logic is split amongst the individual compute nodes.
+
+Similar to the global control plane approach, the distributed key-value
+store itself could share resources with the actual computation (i.e.,
+run on the same nodes).
+
+
+### Design
+For the sake of simplicity, we decided to go with the distributed
+controller approach. Not having a global controller perhaps most
+importantly eliminates cases where the controller is partitioned off
+from the rest of the system. With a central controller approach, it is
+not clear how we would be able to keep the computation running in such a
+case, because the central controller would interpret such a partition as
+failure of those nodes and recreate the relevant part of the program.
+
+It also eliminates the need to implement a "control channel", as we
+would really only need a connection to the DKVS. On the other hand, now
+we have to deal with creating a proper schema for how to represent our
+state in the DKVS. We probably would need something similar anyway at
+some point, but for an initial version that presumably could be more ad
+hoc.
 
 
 ## System Instantiation
