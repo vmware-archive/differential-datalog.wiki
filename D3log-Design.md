@@ -1,11 +1,12 @@
 D3log Design
-------------
+============
 
 [D3log][d3log] is an effort to distribute `differential-datalog`
 computation among a set of compute nodes. This document acts as the
 design space exploration document.
 
-## Architecture
+Architecture
+------------
 We identified two possible architectures. In each nodes are connected
 through TCP.
 
@@ -87,6 +88,117 @@ we have to deal with creating a proper schema for how to represent our
 state in the DKVS. We probably would need something similar anyway at
 some point, but for an initial version that presumably could be more ad
 hoc.
+
+State
+-----
+
+This section lays out the state that our system will require and
+maintain.
+
+### Program
+The program defines what our computation looks like. It is not clear how
+we could easily represent the computation we want to perform and put it
+into our DKVS. At least in part the complication arises from the fact
+that we have a compilation step (producing Rust source code) involved.
+
+If we were to hand over the vanilla Datalog program (which also does not
+yet support annotating parts of the computation ready for distribution;
+something that clearly requires much more thought), we would need to
+compile that. That's a lot of plumbing that we should be able to punt to
+a later point in time.
+
+So instead, in the first version we assume that each node has the
+produced Rust artifact for the program to compute present locally. That
+obviously limits us in that we can now only compute a single program
+(easily), but that seems to be a reasonable compromise to cut down on
+features for the initial version.
+
+With that we gain the ability to directly reference relations (with
+their numerical ID) and can use that to describe input & output
+relationships between nodes (i.e., which relation is connected to which
+other).
+
+Given the assumption that the program is present on each node already,
+everything we need to instantiate the computation is mostly information
+on how to connect relations on the individual nodes. That is, we need to
+describe:
+1) How input relations receive their data (those that are not fed with
+   deltas from other output relations).
+2) Which output relations are connected to which input relations.
+3) Presumably we may also need to describe how data is consumed or made
+   available at the "final" output relation (one that does not feed data
+   to another input relation).
+
+Problems 1) and 3) we can probably ignore for now and just assume a
+certain mechanism. E.g., 1) could just be an adapter that reads data
+from a file. 3) could be output into a file.
+
+To satisfy 2) we essentially need a mapping from input to output
+relations. This mapping will be stored in the DKVS. In its simplest
+form (and given that we have numerical IDs available), representation
+could be as simple as:
+```
+input_1 <- [output_1, output_n, ...]
+input_2 <- [output_m, output_o, ...]
+...
+```
+where `input_x` and `output_y` are just numeric IDs of corresponding
+relations. That is, we describe the output relations (can be multiple)
+that feed deltas to a particular input relation.
+
+**TODO**: Will we also need the redirection information? Probably...
+
+### Topology
+**TODO**: How is topology different from the membership service that was
+          brought up? Should those two things be different? In fact,
+          why do we actually need topology information to begin with? If
+          every node that becomes available just announces itself to the
+          DKVS and picks some part of the computation that is available
+          (if any), then perhaps we don't need this input at all?
+
+We need some way to describe the topology that is available to us (i.e.,
+the nodes we can use). This data should reside in the DKVS, where it can
+be updated as members come and go.
+
+At this point it is not clear how we differentiate nodes from each other
+and decided what to any individual one for (i.e., based on which
+criteria we would pick one over another for a particular computation).
+
+Until that is clear, the simplest way to represent a topology is just as
+a list of IP addresses.
+
+### Configuration
+The "configuration" (for lack of a better term) describes which node
+actually performs which part of the computation. This configuration
+could like as follows:
+```
+node_1 <- [input_1, input_n, output_1, output_m, ...]
+node_2 <- [...]
+```
+
+Here, a node (represented by IP address/DNS name, presumably), has an
+assignment of relations (again, represented by numeric IDs) that reside
+on it.
+
+Before a node is taking over some part of the computation it would
+compare-and-swap an updated configuration in there that includes itself
+"managing" a certain set of relations.
+
+### Design
+On the DKVS we have a hierarchical namespace we can use for storing our
+data. In there, data would be stored as follows:
+```
+<root>
+└── d3log
+    ├── input
+    │     <JSON serialized array of (input rel, [output rels]) tuples>
+    └── configuration
+          <JSON serialized array of (node, [rels]) tuples>
+```
+
+Going with JSON encoded data (instead of some binary encoding) has the
+benefit of being human readable, and speed or size are unlikely to be of
+an issue here, even for large computations.
 
 
 ## System Instantiation
