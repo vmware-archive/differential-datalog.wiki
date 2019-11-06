@@ -1,3 +1,10 @@
+### *Note:*
+----------------------------------------------------------------------
+> A divergent variant of the distributed controller design is
+> currently being implemented. This page will be updated once that
+> is done.
+----------------------------------------------------------------------
+
 D3log Design
 ============
 
