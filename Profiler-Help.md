@@ -66,3 +66,79 @@ _TODO_
 
 _TODO_
 
+## <a name="concatenate_relation"></a>Concatenate rules for relation
+
+_TODO_
+
+## <a name="distinct"></a>Deduplicate relation
+
+_TODO_
+
+## <a name="arrange"></a>Arrange relation
+
+_TODO_
+
+## <a name="inspect"></a>`Inspect` operator
+
+_TODO_
+
+## <a name="arrange"></a>Arrange rule prefix by
+
+_TODO_
+
+## <a name="stream_arrange"></a>Arrange streaming rule prefix by
+
+_TODO_
+
+## <a name="join"></a>Join rule prefix with
+
+_TODO_
+
+## <a name="semijoin"></a>Semijoin rule prefix with
+
+_TODO_
+
+## <a name="antijoin"></a>Antijoin rule prefix with
+
+_TODO_
+
+## <a name="arr_stream_join"></a>Join rule prefix with stream
+
+_TODO_
+
+## <a name="arr_stream_semijoin"></a>Semijoin rule prefix with stream
+
+_TODO_
+
+## <a name="stream_arr_join"></a>Join streaming rule prefix with
+
+_TODO_
+
+## <a name="stream_arr_semijoin"></a>Semijoin streaming rule prefix with
+
+_TODO_
+
+## <a name="group_by"></a>Group-by operator
+
+_TODO_
+
+## <a name="differentiate"></a>Differentiate
+
+_TODO_
+
+## <a name="transformer"></a>Relation transformer
+
+_TODO_
+
+## <a name="rel_enter"></a>Relation enters recursive scope
+
+_TODO_
+
+
+## <a name="arr_enter"></a>Arranged relation enters recursive scope
+
+_TODO_
+
+## <a name="leave"></a>Relation leaves recursive scope
+
+_TODO_
